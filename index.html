@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AquaSense - Water Quality Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0e17;
+      --surface: #111827;
+      --card: #1a1f2e;
+      --card-hover: #1f2538;
+      --border: #252b3d;
+      --text: #f1f3f5;
+      --text-dim: #8892a4;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --orange: #f97316;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ─── Header ─── */
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1a1f2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--text-dim);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── Layout ─── */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .grid {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    /* ─── Sensor Cards ─── */
+    .sensors-grid {
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .sensor-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sensor-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      border-color: rgba(59,130,246,0.3);
+      background: var(--card-hover);
+    }
+
+    .sensor-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+    }
+
+    .sensor-card.tds::before { background: linear-gradient(90deg, var(--cyan), var(--blue)); }
+    .sensor-card.temp::before { background: linear-gradient(90deg, var(--orange), var(--red)); }
+    .sensor-card.ph::before { background: linear-gradient(90deg, var(--purple), var(--blue)); }
+    .sensor-card.turbidity::before { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
+
+    .sensor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    .sensor-info {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .sensor-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .sensor-icon.tds { background: rgba(6,182,212,0.15); }
+    .sensor-icon.temp { background: rgba(249,115,22,0.15); }
+    .sensor-icon.ph { background: rgba(168,85,247,0.15); }
+    .sensor-icon.turbidity { background: rgba(234,179,8,0.15); }
+
+    .sensor-name {
+      font-size: 0.875rem;
+      color: var(--text-dim);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .sensor-value {
+      font-size: 2.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .sensor-value .unit {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-dim);
+      margin-left: 0.25rem;
+    }
+
+    .sensor-status {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .sensor-status.good { background: rgba(34,197,94,0.15); color: var(--green); }
+    .sensor-status.warn { background: rgba(234,179,8,0.15); color: var(--yellow); }
+    .sensor-status.bad { background: rgba(239,68,68,0.15); color: var(--red); }
+
+    .sensor-range {
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .mini-chart {
+      margin-top: 1rem;
+      height: 40px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .mini-chart .bar {
+      flex: 1;
+      border-radius: 2px 2px 0 0;
+      min-height: 4px;
+      transition: height 0.4s ease;
+    }
+
+    /* ─── Summary Bar ─── */
+    .summary-grid {
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+
+    .summary-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .summary-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .summary-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    .summary-value.good { color: var(--green); }
+    .summary-value.warn { color: var(--yellow); }
+    .summary-value.bad { color: var(--red); }
+
+    /* ─── Activity Log ─── */
+    .log-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+
+    .log-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .log-list {
+      list-style: none;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid rgba(37,43,61,0.6);
+      font-size: 0.875rem;
+    }
+
+    .log-item:last-child { border-bottom: none; }
+
+    .log-time {
+      color: var(--text-dim);
+      font-size: 0.75rem;
+      font-family: monospace;
+      flex-shrink: 0;
+    }
+
+    .log-msg {
+      flex: 1;
+      margin: 0 1rem;
+    }
+
+    .log-level {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .log-level.info { background: rgba(59,130,246,0.15); color: var(--blue); }
+    .log-level.warn { background: rgba(234,179,8,0.15); color: var(--yellow); }
+    .log-level.error { background: rgba(239,68,68,0.15); color: var(--red); }
+
+    /* ─── Section Title ─── */
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-title .count {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-dim);
+      background: var(--border);
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+
+    /* ─── Footer ─── */
+    .footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+      margin-top: 2rem;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 768px) {
+      .container { padding: 1rem; }
+      .header { padding: 0.75rem 1rem; }
+      .header-inner { flex-direction: column; gap: 0.5rem; }
+      .sensor-value { font-size: 1.75rem; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Header ─── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">💧</span>
+        AquaSense
+      </div>
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        System Online
+        <span style="margin-left:0.5rem;opacity:0.5">|</span>
+        <span id="lastUpdate">just now</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── Main ─── -->
+  <main class="container">
+
+    <!-- Sensors -->
+    <div class="section-title">
+      📊 Real-Time Sensors
+      <span class="count" id="sensorCount">4 online</span>
+    </div>
+    <div class="grid sensors-grid" id="sensorsContainer"></div>
+
+    <hr>
+
+    <!-- Summary -->
+    <div class="section-title">
+      📈 System Summary
+    </div>
+    <div class="grid summary-grid" id="summaryContainer"></div>
+
+    <hr>
+
+    <!-- Activity Log -->
+    <div class="grid" style="grid-template-columns:1fr">
+      <div class="log-card">
+        <h3>📋 Activity Log</h3>
+        <ul class="log-list" id="logList"></ul>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="footer">
+    AquaSense &bull; Water Quality Monitoring System &bull; Demo Interface
+  </footer>
+
+  <script>
+    // ─── Sensor Configuration ───
+    const SENSORS = [
+      {
+        id: 'tds',
+        name: 'TDS',
+        label: 'Total Dissolved Solids',
+        icon: '🧪',
+        unit: 'ppm',
+        min: 0,
+        max: 1000,
+        good: [0, 300],
+        warn: [300, 600],
+        color: '#06b6d4',
+        generate: () => Math.round(150 + Math.random() * 250),
+      },
+      {
+        id: 'temp',
+        name: 'Temperature',
+        label: 'Water Temperature',
+        icon: '🌡️',
+        unit: '°C',
+        min: 0,
+        max: 50,
+        good: [15, 30],
+        warn: [10, 35],
+        color: '#f97316',
+        generate: () => (22 + Math.random() * 5).toFixed(1),
+      },
+      {
+        id: 'ph',
+        name: 'pH Level',
+        label: 'Acidity / Alkalinity',
+        icon: '⚗️',
+        unit: '',
+        min: 0,
+        max: 14,
+        good: [6.5, 8.5],
+        warn: [5, 9.5],
+        color: '#a855f7',
+        generate: () => (7 + Math.random() * 1.5).toFixed(1),
+      },
+      {
+        id: 'turbidity',
+        name: 'Turbidity',
+        label: 'Water Clarity',
+        icon: '🔍',
+        unit: 'NTU',
+        min: 0,
+        max: 100,
+        good: [0, 5],
+        warn: [5, 25],
+        color: '#eab308',
+        generate: () => (2 + Math.random() * 6).toFixed(1),
+      },
+    ];
+
+    const LOG_LEVELS = ['info', 'info', 'info', 'warn', 'info', 'error'];
+    const LOG_MESSAGES = [
+      'Sensor reading received',
+      'Data transmitted to cloud',
+      'All sensors operational',
+      'Turbidity spike detected',
+      'System health check passed',
+      'pH reading outside ideal range',
+    ];
+
+    let readings = {};
+    let chartData = {};
+    let logEntries = [];
+    let lastTimestamp = Date.now();
+
+    // ─── Helpers ───
+    function getSensorStatus(id, value) {
+      const s = SENSORS.find(x => x.id === id);
+      const v = parseFloat(value);
+      if (v >= s.good[0] && v <= s.good[1]) return 'good';
+      if (v >= s.warn[0] && v <= s.warn[1]) return 'warn';
+      return 'bad';
+    }
+
+    function timeStr() {
+      const d = new Date();
+      return d.toLocaleTimeString('en-US', { hour12: false });
+    }
+
+    function relativeTime(ts) {
+      const sec = Math.floor((Date.now() - ts) / 1000);
+      if (sec < 5) return 'just now';
+      if (sec < 60) return `${sec}s ago`;
+      return `${Math.floor(sec / 60)}m ago`;
+    }
+
+    // ─── Build Sensor Cards ───
+    function renderSensors() {
+      const container = document.getElementById('sensorsContainer');
+      container.innerHTML = SENSORS.map(s => {
+        const val = readings[s.id] ?? s.generate();
+        const status = getSensorStatus(s.id, val);
+        const bars = Array.from({ length: 20 }, () => Math.random());
+        return `
+          <div class="sensor-card ${s.id}" data-id="${s.id}">
+            <div class="sensor-header">
+              <div class="sensor-info">
+                <div class="sensor-icon ${s.id}">${s.icon}</div>
+                <div>
+                  <div class="sensor-name">${s.label}</div>
+                  <div class="sensor-value">
+                    ${val}
+                    <span class="unit">${s.unit}</span>
+                  </div>
+                </div>
+              </div>
+              <span class="sensor-status ${status}">${status}</span>
+            </div>
+            <div class="sensor-range">
+              <span>Min: ${s.min}${s.unit}</span>
+              <span>Max: ${s.max}${s.unit}</span>
+            </div>
+            <div class="mini-chart" data-chart="${s.id}">
+              ${bars.map(b => `<div class="bar" style="height:${4 + b * 36}px;background:${s.color}"></div>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ─── Update One Card ───
+    function updateSensorCard(s) {
+      const val = readings[s.id];
+      const status = getSensorStatus(s.id, val);
+      const card = document.querySelector(`.sensor-card.${s.id}`);
+      if (!card) return;
+
+      card.querySelector('.sensor-value').innerHTML =
+        `${val} <span class="unit">${s.unit}</span>`;
+      const badge = card.querySelector('.sensor-status');
+      badge.className = `sensor-status ${status}`;
+      badge.textContent = status;
+
+      // animate mini chart bars
+      const chart = card.querySelector('.mini-chart');
+      const bars = chart?.querySelectorAll('.bar');
+      if (bars) {
+        bars.forEach(b => {
+          b.style.height = `${4 + Math.random() * 36}px`;
+        });
+      }
+    }
+
+    // ─── Summary ───
+    function renderSummary() {
+      const container = document.getElementById('summaryContainer');
+      const avgPH = SENSORS.reduce((a, s) => a + parseFloat(readings[s.id] ?? s.generate()), 0) / SENSORS.length;
+      const scores = SENSORS.map(s => getSensorStatus(s.id, readings[s.id] ?? s.generate()));
+      const goodCount = scores.filter(x => x === 'good').length;
+      const healthy = goodCount === SENSORS.length;
+      const wqi = Math.round((goodCount / SENSORS.length) * 100);
+
+      container.innerHTML = `
+        <div class="summary-item">
+          <div class="summary-label">Water Quality Index</div>
+          <div class="summary-value ${wqi > 70 ? 'good' : wqi > 40 ? 'warn' : 'bad'}">${wqi}%</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Sensors Online</div>
+          <div class="summary-value good">${SENSORS.length}/4</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">System Health</div>
+          <div class="summary-value ${healthy ? 'good' : 'warn'}">${healthy ? 'Excellent' : 'Fair'}</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">Uptime</div>
+          <div class="summary-value good">99.8%</div>
+        </div>
+      `;
+    }
+
+    // ─── Log ───
+    function addLog(level, msg) {
+      const ts = Date.now();
+      logEntries.unshift({ ts, level, msg, time: timeStr() });
+      if (logEntries.length > 50) logEntries.pop();
+      renderLog();
+    }
+
+    function renderLog() {
+      const list = document.getElementById('logList');
+      list.innerHTML = logEntries.map(e => `
+        <li class="log-item">
+          <span class="log-time">${e.time}</span>
+          <span class="log-msg">${e.msg}</span>
+          <span class="log-level ${e.level}">${e.level}</span>
+        </li>
+      `).join('');
+    }
+
+    // ─── Simulation ───
+    function simulate() {
+      SENSORS.forEach(s => {
+        readings[s.id] = s.generate();
+        updateSensorCard(s);
+      });
+
+      // random log
+      if (Math.random() < 0.35) {
+        const idx = Math.floor(Math.random() * LOG_MESSAGES.length);
+        // bias level toward info
+        const level = idx < 2 ? 'info' : LOG_LEVELS[Math.floor(Math.random() * LOG_LEVELS.length)];
+        addLog(level, LOG_MESSAGES[idx]);
+      }
+
+      lastTimestamp = Date.now();
+      document.getElementById('lastUpdate').textContent = relativeTime(lastTimestamp);
+      renderSummary();
+    }
+
+    // ─── Init ───
+    function init() {
+      SENSORS.forEach(s => {
+        readings[s.id] = s.generate();
+      });
+      renderSensors();
+      renderSummary();
+      // seed logs
+      SENSORS.forEach(s => addLog('info', `${s.label} initialized`));
+      addLog('info', 'System started');
+
+      setInterval(simulate, 3000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
